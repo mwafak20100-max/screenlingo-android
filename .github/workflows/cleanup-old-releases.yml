@@ -1,0 +1,22 @@
+name: cleanup-old-releases
+# One-off: every ScreenLingo build before 1.0.8 was signed with a keystore that
+# leaked into a chat, so those releases are removed and their tags deleted.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the releases signed with the burned key
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for tag in v1.0.1 v1.0.2 v1.0.3 v1.0.5 v1.0.6 v1.0.7; do
+            echo "== $tag"
+            gh release delete "$tag" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || echo "no release $tag"
+          done
+          echo "== what is left"
+          gh release list -R "$GITHUB_REPOSITORY" || true
